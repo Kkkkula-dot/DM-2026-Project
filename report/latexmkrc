@@ -1,0 +1,10 @@
+# Use the course's local fonts and styles on Windows, Linux and macOS.
+use Config;
+$pdf_mode = 1;
+$pdflatex = 'pdflatex -no-shell-escape %O %S';
+my $sep = $Config{path_sep};
+foreach my $key (qw(TEXINPUTS TFMFONTS VFFONTS BSTINPUTS)) {
+    my @dirs = $key eq 'TEXINPUTS' ? ('./styles', './fonts')
+             : $key eq 'BSTINPUTS' ? ('./bib') : ('./fonts');
+    $ENV{$key} = join($sep, @dirs, ($ENV{$key} // ''));
+}

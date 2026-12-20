@@ -1,0 +1,39 @@
+# DM-2026-Project
+
+数据挖掘导论 2026 课程大作业，包含四项必做任务和拓展一「跨模态异常检测」。
+
+当前仓库仅包含协作目录、说明和报告骨架。各任务独立开发，运行入口和依赖由对应成员随实现补充。
+
+## 任务与分工
+
+| 任务 | 负责人 | 结果目录 | 报告章节 |
+| --- | --- | --- | --- |
+| [任务 1 · 图像无监督聚类](task1_clustering/) | A | [task1](results/task1/) | [task1.tex](report/sections/task1.tex) |
+| [任务 2 · 图像异常检测](task2_image_anomaly/) | B | [task2](results/task2/) | [task2.tex](report/sections/task2.tex) |
+| [任务 3 · 时间序列预测](task3_weather/) | C | [task3](results/task3/) | [task3.tex](report/sections/task3.tex) |
+| [任务 4 · 无监督疾病判断](task4_thyroid/) | A | [task4](results/task4/) | [task4.tex](report/sections/task4.tex) |
+| [拓展一 · 跨模态异常检测](extension_cross_modal/) | C 统筹，三人共同讨论 | [extension](results/extension/) | [extension.tex](report/sections/extension.tex) |
+
+## 数据和运行环境
+
+- 原始数据的获取方式与本地目录见[数据说明](data/README.md)。
+- [requirements.txt](requirements.txt) 预留给已确认的 Python 依赖。各任务 README 记录实测环境、安装方法、运行命令及输出位置。
+- `common/` 预留给自愿复用的工具。每个任务可以自行选择算法，不依赖其他任务的实现。
+- `results/` 存放可提交的实验表格和图。原始数据、模型权重和中间特征分别放在 `data/`、`checkpoints/`、`cache/`，这些目录中的本地内容不提交。
+
+## 合并约定
+
+从 `main` 新建个人任务分支，例如 `task2/image-anomaly`。提交本人负责的任务目录、结果和对应章节，通过 Pull Request 合并。报告图片放在 `report/figures/`，文件名建议加任务前缀，参考文献统一收录在 [references.bib](report/references.bib)。
+
+## 报告模板
+
+主文件为 [course-report.tex](report/course-report.tex)。使用课程提供的 `course-report-template.zip`，仅将其中的 `styles/`、`fonts/` 和 `bib/` 三个目录解压到 `report/`，保留仓库中的主文件与配置。模板资源仅在本地使用。
+
+安装包含中文支持的 TeX Live 后，在项目根目录运行以下命令。
+
+```sh
+cd report
+latexmk -pdf course-report.tex
+```
+
+最终提交包括报告 PDF、可访问的仓库链接及运行说明、标注实际贡献百分比的分工说明 PDF。
