@@ -1,3 +1,155 @@
 \section{时间序列预测}
 \label{sec:task3}
-% C：数据划分说明、带时间戳的预测值、误差指标和预测对比曲线。
+
+\subsection{问题定义}
+
+气象站每隔 10 分钟记录一次观测。若下一时刻的浓度接近当前值，直接沿用最近一次读数就能给出相当准确的预报。因此，本节关注两个问题：使用完整的历史窗口能否比沿用末次读数更准确？同一种模型学习浓度或学习浓度的变化量，哪种方式更有效？
+
+令 $\mathbf{x}_t\in\mathbb{R}^{21}$ 为时刻 $t$ 的气象观测，其中包含当前二氧化碳浓度 $y_t$，浓度单位为 ppm。使用过去两小时的全部观测，预测下一个时刻的 $y_{t+1}$：
+\begin{equation}
+ X_t=[\mathbf{x}_{t-11},\ldots,\mathbf{x}_t]^\top
+ \in\mathbb{R}^{12\times21},\quad
+ \hat y_{t+1}=f_\theta(X_t).
+\end{equation}
+采用滚动单步预测。每次预测只使用当时已知的观测。到达下一时刻后，窗口可以纳入该时刻的新实测值。测试期间模型参数保持不变。
+
+\subsection{预处理与时间划分}
+
+\textbf{数据质量。}
+原始文件有 26,200 条记录。5 月 12 日 06:00 的两条记录完全相同，保留一条。5 月 29 日 09:40 至 11:00 缺失 9 个时刻，在等间距时间轴上保留空位。风速、最大光合有效辐射和二氧化碳浓度分别含有 1、10、34 个 $-9999$ 标记，均按缺失值处理。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{task3_overview.png}
+  \caption{2020 年上半年的浓度变化及时间划分。阴影包络表示每日最低值至最高值，折线表示日均值。}
+  \label{fig:t3overview}
+\end{figure}
+
+\textbf{窗口与划分。}
+补齐时间索引后共有 26,208 个时刻，可形成 26,196 个候选窗口。任一输入值或目标浓度缺失时舍弃该窗口，共排除 143 个。这样既不会跨越断点拼接相邻记录，也无需用未来值填补历史。按目标时间顺序以约 $70\%/15\%/15\%$ 划分，具体见表~\ref{tab:t3split}。分界后的首个窗口可使用分界前的实测历史。
+
+\begin{table}[htbp]
+  \centering
+  \caption{各集合的预测目标时间与有效窗口数（2020 年）}
+  \label{tab:t3split}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrr}
+    \toprule
+    集合 & 起始时刻 & 结束时刻 & 窗口数\\
+    \midrule
+    训练 & 01-01 02:10 & 05-07 03:20 & 18,237\\
+    验证 & 05-07 03:30 & 06-03 12:10 & 3,908\\
+    测试 & 06-03 12:20 & 07-01 00:00 & 3,908\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{特征标准化。}
+训练时段中，最大风速、相对湿度与浓度的同期 Pearson 相关系数分别为 $-0.509$ 和 $0.489$。这些相关性反映线性关联，不能单独说明预测增益。保留全部 21 个指标，分别对每个滞后位置的每项指标执行 $z=(x-\mu)/\sigma$。均值与标准差仅由训练窗口估计，验证集与测试集沿用相同参数。
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=0.86\textwidth]{task3_gru.png}
+ \par\smallskip
+ \includegraphics[width=0.94\textwidth]{task3_learning.png}
+ \caption{GRU 变化量预测结构与两种目标的训练曲线。两图纵轴刻度不同，虚线标出各自验证误差最低的轮次。}
+ \label{fig:t3learn}
+\end{figure*}
+
+\subsection{模型设计与实现}
+
+\textbf{持续性基线与变化量预测。}
+基线取 $\hat y_{t+1}=y_t$。对三种回归模型分别进行两组实验。直接预测以浓度为目标，变化量预测（下文记为 $\Delta$）以 $y_{t+1}-y_t$ 为目标，其输出为
+\begin{equation}
+ \hat y_{t+1}=y_t+g_\theta(X_t).
+\end{equation}
+后一种设计将当前浓度作为已知起点，模型只需估计接下来 10 分钟内的修正量。若修正量恒为零，预测便与持续性基线相同。两种设计的输入完全一致。
+
+\textbf{岭回归。}
+将标准化窗口展平为 252 维向量 $\mathbf{z}_i$。相邻时刻的气象观测高度相关，引入二范数惩罚约束回归系数。设 $u_i$ 为对应实验的训练目标，优化
+\begin{equation}
+ \min_{w,b}\ \sum_i(u_i-w^\top\mathbf{z}_i-b)^2+\alpha\|w\|_2^2.
+\end{equation}
+在 $\{0.1,1,10,100,1000,10000\}$ 中按验证误差选择 $\alpha$，两种目标均选中 1。由于 $y_t$ 本身就是输入之一，线性模型可以直接利用它。改变目标后，系数受到惩罚的方式随之改变，预测结果可能仍然很接近。
+
+\textbf{XGBoost。}
+使用相同的 252 维输入，以平方误差训练梯度提升树，捕捉不同气象条件下的非线性关系。学习率为 0.05，最大深度候选为 3 和 5，最多训练 400 轮，连续 25 轮验证误差未改善时早停。直接预测选中深度 5、153 棵树，变化量预测选中深度 3、94 棵树。
+
+\textbf{门控循环单元（GRU）。}
+保留时间维度，按先后顺序输入 12 个观测向量。单层 GRU 用 64 维隐藏状态概括历史，将最后一个隐藏状态映射到 32 维，经过 ReLU 和丢弃率为 0.1 的 Dropout 后输出标量。两种目标各自使用训练目标的均值和标准差归一化，预测后恢复原单位。
+
+采用 Adam 优化均方误差，学习率 0.001，批量大小 128，梯度范数上限为 1。最多训练 50 轮，连续 7 轮未改善则停止，恢复验证误差最低的参数。如图~\ref{fig:t3learn} 所示，直接预测和变化量预测分别选中第 10 轮和第 8 轮。此后训练误差仍在下降，验证误差未能同步改善。实验使用 CPU，固定随机种子 2026。
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=0.93\textwidth]{task3_predictions.png}
+ \caption{验证集选定模型的滚动预测。上图为测试集最初 72 小时，下图放大单步变化幅度最大时刻附近的 6 小时，竖线标出 6 月 18 日 04:50。}
+ \label{fig:t3pred}
+\end{figure*}
+
+\subsection{结果与分析}
+
+\textbf{评价规则。}
+对同一组预测时刻，令误差 $e_i=\hat y_i-y_i$。平均绝对误差 $\mathrm{MAE}=\sum_i|e_i|/n$ 衡量平均偏差幅度。均方根误差 $\mathrm{RMSE}=\sqrt{\sum_i e_i^2/n}$ 对大误差更敏感。另报决定系数 $R^2=1-\sum_i e_i^2/\sum_i(y_i-\bar y)^2$。使用验证集 RMSE 选择模型，测试集只用于评价和事后诊断。
+
+\begin{table}[htbp]
+  \centering
+  \caption{七组单步预测结果。误差单位为 ppm，粗体标出各列最佳值。}
+  \label{tab:t3metrics}
+  \small
+  \setlength{\tabcolsep}{3.4pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & 验证集 & \multicolumn{3}{c}{测试集}\\
+    \cmidrule(lr){3-5}
+    模型 & RMSE & MAE & RMSE & $R^2$\\
+    \midrule
+    持续性预测 & 2.9436 & 1.9623 & 3.5184 & 0.9780\\
+    Ridge & 2.7891 & 1.9409 & 3.4113 & 0.9794\\
+    XGBoost & 3.1541 & 3.5996 & 6.1293 & 0.9334\\
+    GRU & 2.7980 & 2.4935 & 4.3326 & 0.9667\\
+    \midrule
+    Ridge-$\Delta$ & 2.7886 & 1.9399 & 3.4108 & 0.9794\\
+    XGBoost-$\Delta$ & 2.7471 & \textbf{1.8481} & \textbf{3.3476} & \textbf{0.9801}\\
+    GRU-$\Delta$ & \textbf{2.7290} & 1.8867 & 3.4131 & 0.9793\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{验证选择与测试表现。}
+表~\ref{tab:t3metrics} 中，GRU-$\Delta$ 的验证 RMSE 最低，因此选为主模型。它的测试 MAE 和 RMSE 较持续性基线分别下降 $3.85\%$ 和 $2.99\%$。XGBoost-$\Delta$ 在本段测试数据中取得最低误差，降幅分别为 $5.82\%$ 和 $4.85\%$。两者的验证 RMSE 仅相差 0.0181 ppm，测试排名发生反转，不能据此确定哪种结构在其他季节也占优。
+
+\textbf{预测目标的影响。}
+对 Ridge 而言，更换目标只使测试 RMSE 降低约 0.0006 ppm。对 XGBoost 而言，RMSE 从 6.1293 降到 3.3476 ppm。训练目标的浓度范围为 405.4 至 499.7 ppm，测试集有 820 个时刻超出这一范围。直接预测的树模型输出仅覆盖 406.34 至 477.98 ppm，范围外样本的 MAE 达 6.485 ppm。变化量模型加回最新实测值后，该组 MAE 降至 0.669 ppm，但持续性基线在该组仅为 0.641 ppm。这说明保留当前浓度十分重要，额外的修正在部分时刻仍会引入误差。
+
+\begin{table}[htbp]
+  \centering
+  \caption{按实测变化幅度分组的测试误差（ppm）}
+  \label{tab:t3change}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{$|\Delta y|<5$} & \multicolumn{2}{c}{$|\Delta y|\geq5$}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    模型 & MAE & RMSE & MAE & RMSE\\
+    \midrule
+    持续性预测 & 1.130 & 1.609 & 8.748 & 9.602\\
+    Ridge-$\Delta$ & 1.166 & 1.631 & 8.252 & 9.208\\
+    XGBoost-$\Delta$ & 1.085 & 1.591 & 8.065 & 9.051\\
+    GRU-$\Delta$ & 1.133 & 1.692 & 8.030 & 9.126\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{突变时段。}
+用相邻两次实测浓度之差的绝对值划分测试样本，仅用于事后分析（表~\ref{tab:t3change}）。变化小于 5 ppm 的 3,481 个时刻，持续性基线与 GRU-$\Delta$ 的 MAE 分别为 1.130 和 1.133 ppm，几乎相同。在其余 427 个时刻，GRU-$\Delta$ 将 MAE 从 8.748 降至 8.030 ppm。这些时刻只占测试样本的 $10.9\%$，却贡献了该模型 $78.1\%$ 的误差平方和。
+
+图~\ref{fig:t3pred} 给出了最明显的一次漏判。6 月 18 日 04:50，浓度由 504.6 降至 465.2 ppm，GRU-$\Delta$ 预测为 500.92 ppm，仅预判了 3.68 ppm 的降幅。模型能够跟随较慢的变化，对快速转折仍有明显滞后。
+
+在变化较大的时刻，GRU-$\Delta$ 的 MAE 比 XGBoost-$\Delta$ 低 0.035 ppm，RMSE 却高 0.075 ppm。前者的平均偏差幅度稍小，后者在对大误差更敏感的指标上占优。对占比近九成的平稳样本，XGBoost-$\Delta$ 的两项误差均较低，因而总体表现更好。
+
+\textbf{适用范围。}
+所有结果针对可获得最新实测值的单步任务。该站点只覆盖半年，且相邻窗口共享大部分输入。后续可采用多个时间起点做滚动验证，检验变化量预测在不同月份的稳定性，并增加仅用历史浓度的回归对照，分离其他气象指标带来的增益。
+\FloatBarrier

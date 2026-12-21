@@ -1,1 +1,2 @@
 # 各任务提交实现时补充经过验证的 Python 依赖。
+-r task3_weather/requirements.txt

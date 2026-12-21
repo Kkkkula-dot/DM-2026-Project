@@ -1,0 +1,14 @@
+% 单独编译成员 C 的任务 3；与总报告共用同一章节。
+\documentclass[sigconf,nonacm,screen]{acmart}
+\usepackage{styles/course-report}
+\graphicspath{{figures/}}
+\title{短期二氧化碳浓度预测：直接预测与变化量预测的比较}
+\author{数据挖掘导论 2026 \quad 任务 3}
+\begin{abstract}
+对德国某气象站的 21 项观测指标进行滚动单步预测，比较持续性基线和三种回归模型的两类预测目标。验证集选定的 GRU 变化量模型在 3,908 个测试时刻上的平均绝对误差为 1.8867 ppm，较基线降低 3.85\%。测试集上 XGBoost 变化量模型的平均绝对误差最低，为 1.8481 ppm。
+\end{abstract}
+\begin{document}
+\maketitle
+\setcounter{section}{3}
+\input{sections/task3}
+\end{document}

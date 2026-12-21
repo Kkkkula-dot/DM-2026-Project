@@ -2,7 +2,7 @@
 
 数据挖掘导论 2026 课程大作业，包含四项必做任务和拓展一「跨模态异常检测」。
 
-当前仓库仅包含协作目录、说明和报告骨架。各任务独立开发，运行入口和依赖由对应成员随实现补充。
+各任务独立开发。任务 3 已提供[运行说明](task3_weather/README.md)、[七组实验结果](results/task3/metrics.csv)和[独立报告](results/task3/task3-report.pdf)。
 
 ## 任务与分工
 
@@ -17,7 +17,7 @@
 ## 数据和运行环境
 
 - 原始数据的获取方式与本地目录见[数据说明](data/README.md)。
-- [requirements.txt](requirements.txt) 预留给已确认的 Python 依赖。各任务 README 记录实测环境、安装方法、运行命令及输出位置。
+- [requirements.txt](requirements.txt) 汇总已实现任务的依赖。各任务 README 记录实测环境、安装方法、运行命令及输出位置。
 - `common/` 预留给自愿复用的工具。每个任务可以自行选择算法，不依赖其他任务的实现。
 - `results/` 存放可提交的实验表格和图。原始数据、模型权重和中间特征分别放在 `data/`、`checkpoints/`、`cache/`，这些目录中的本地内容不提交。
 

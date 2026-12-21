@@ -1,0 +1,71 @@
+{
+  "source_sha256": "90728eb9d1be1070f4a35f39bdb38ab4dabf45eacaefbf28556eb2774193c6cb",
+  "rows": 26200,
+  "features": 21,
+  "history": 12,
+  "sentinels": {
+    "wv (m/s)": 1,
+    "max. PAR (µmol/m²/s)": 10,
+    "CO2 (ppm)": 34
+  },
+  "duplicate_times_removed": [
+    "2020-05-12 06:00:00"
+  ],
+  "missing_timestamps": [
+    "2020-05-29 09:40:00",
+    "2020-05-29 09:50:00",
+    "2020-05-29 10:00:00",
+    "2020-05-29 10:10:00",
+    "2020-05-29 10:20:00",
+    "2020-05-29 10:30:00",
+    "2020-05-29 10:40:00",
+    "2020-05-29 10:50:00",
+    "2020-05-29 11:00:00"
+  ],
+  "grid_rows": 26208,
+  "candidate_windows": 26196,
+  "excluded_windows": 143,
+  "valid_windows": 26053,
+  "splits": {
+    "train": {
+      "count": 18237,
+      "first_target": "2020-01-01 02:10:00",
+      "last_target": "2020-05-07 03:20:00"
+    },
+    "validation": {
+      "count": 3908,
+      "first_target": "2020-05-07 03:30:00",
+      "last_target": "2020-06-03 12:10:00"
+    },
+    "test": {
+      "count": 3908,
+      "first_target": "2020-06-03 12:20:00",
+      "last_target": "2020-07-01 00:00:00"
+    }
+  },
+  "seed": 2026,
+  "parameters": {
+    "Persistence": {},
+    "Ridge": {
+      "alpha": 1
+    },
+    "XGBoost": {
+      "depth": 5,
+      "trees": 153
+    },
+    "GRU": {
+      "epoch": 10
+    },
+    "Ridge-Delta": {
+      "alpha": 1
+    },
+    "XGBoost-Delta": {
+      "depth": 3,
+      "trees": 94
+    },
+    "GRU-Delta": {
+      "epoch": 8
+    }
+  },
+  "selected": "GRU-Delta"
+}
