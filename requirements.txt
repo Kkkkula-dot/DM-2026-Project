@@ -1,3 +1,4 @@
-# Python 3.13 — 任务 3 和拓展一。任务 1 和 4 请在单独的 Python 3.12 环境中按各自目录的依赖清单安装。
+# 任务 2、3 和拓展一的依赖。任务 1 和 4 请在单独的 Python 3.12 环境中按各自目录的依赖清单安装。
+-r task2_image_anomaly/requirements.txt
 -r task3_weather/requirements.txt
 -r extension_cross_modal/requirements.txt

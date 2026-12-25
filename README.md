@@ -17,7 +17,7 @@
 ## 数据和运行环境
 
 - 原始数据的获取方式与本地目录见[数据说明](data/README.md)。
-- 任务 1 和 4 共用 Python 3.12 环境，两份依赖清单相同。任务 3 和拓展一使用 Python 3.13，可在单独的虚拟环境中执行 `python -m pip install -r requirements.txt`。两组任务锁定的 NumPy 等依赖版本不同，请分开安装。
+- 任务 1 和 4 共用 Python 3.12 环境，两份依赖清单相同。根目录的 [requirements.txt](requirements.txt) 汇总任务 2、3 和拓展一的依赖，和任务 1、4 锁定的 NumPy 等版本不同，请分开安装。任务 2 实测使用 Python 3.12，任务 3 和拓展一实测使用 Python 3.13。各任务的 README 提供了独立运行说明。
 - `common/` 预留给自愿复用的工具。每个任务可以自行选择算法，不依赖其他任务的实现。
 - `results/` 存放可提交的实验表格和图。原始数据、模型权重和中间特征分别放在 `data/`、`checkpoints/`、`cache/`，这些目录中的本地内容不提交。
 
@@ -50,6 +50,19 @@ python run.py all
 ~~~
 
 结果写入 results/task1、results/task4 和 report/figures。重跑会覆盖对应表格和图，不会自动改写报告正文。仓库所附结果来自 2026-12-22 11:57 的运行，计时可能随硬件变化。
+
+## 运行任务 2
+
+将课程数据解压至 `data/Image_Anomaly_Detection/`，使其中包含 `hazelnut/`、`zipper/` 和 `image_anomaly_labels.json`。在仓库根目录使用独立的 Python 3.12 虚拟环境运行，首次推理需下载预训练权重。
+
+```sh
+python -m pip install -r task2_image_anomaly/requirements.txt
+python task2_image_anomaly/detect.py
+python task2_image_anomaly/figures.py
+python task2_image_anomaly/verify.py
+```
+
+详见[任务 2 运行说明](task2_image_anomaly/README.md)、[逐图预测](results/task2/predictions.csv)、[分类别指标](results/task2/metrics.csv)和[独立报告](results/task2/task2-report.pdf)。
 
 ## 合并约定
 
