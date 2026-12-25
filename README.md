@@ -21,6 +21,19 @@
 - `common/` 预留给自愿复用的工具。每个任务可以自行选择算法，不依赖其他任务的实现。
 - `results/` 存放可提交的实验表格和图。原始数据、模型权重和中间特征分别放在 `data/`、`checkpoints/`、`cache/`，这些目录中的本地内容不提交。
 
+## 运行任务 2
+
+将课程数据解压至 `data/Image_Anomaly_Detection/`，使其中包含 `hazelnut/`、`zipper/` 和 `image_anomaly_labels.json`。在仓库根目录使用 Python 3.12 虚拟环境运行，首次推理需下载预训练权重。
+
+```sh
+python -m pip install -r task2_image_anomaly/requirements.txt
+python task2_image_anomaly/detect.py
+python task2_image_anomaly/figures.py
+python task2_image_anomaly/verify.py
+```
+
+详见[任务 2 运行说明](task2_image_anomaly/README.md)、[逐图预测](results/task2/predictions.csv)、[分类别指标](results/task2/metrics.csv)和[独立报告](results/task2/task2-report.pdf)。
+
 ## 合并约定
 
 从 `main` 新建个人任务分支，例如 `task2/image-anomaly`。提交本人负责的任务目录、结果和对应章节，通过 Pull Request 合并。报告图片放在 `report/figures/`，文件名建议加任务前缀，参考文献统一收录在 [references.bib](report/references.bib)。

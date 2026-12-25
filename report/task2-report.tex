@@ -1,0 +1,19 @@
+% 单独编译任务 2，与小组总报告共用章节、图表及文献库。
+\documentclass[sigconf,nonacm,screen]{acmart}
+\usepackage{styles/course-report}
+\graphicspath{{figures/}}
+\title{榛子与拉链图像异常检测}
+\author{数据挖掘导论 2026 \quad 任务 2}
+\begin{abstract}
+我们用预训练 ResNet-18 提取多尺度特征，比较局部图块匹配与整图近邻检测。
+正常训练图用于建库，留出的正常图与训练异常图用于校准阈值。
+局部方法在榛子和拉链上均检出 15 张异常图中的 14 张，分别误报 0 张和 8 张。
+相比整图对照，榛子的 F1 从 0.5714 提升至 0.9655，拉链的 F1 则从 0.7692 降至 0.7568。
+\end{abstract}
+\begin{document}
+\maketitle
+\setcounter{section}{2}
+\input{sections/task2}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}
